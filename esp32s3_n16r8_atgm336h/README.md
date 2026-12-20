@@ -50,7 +50,7 @@
 
 ### 显示与指示灯
 
-**2.4 寸 TFT（GMT024-8p10p-SPI，ST7789V 240×320）**：5 屏轮播（时间 / 卫星 / 定位 / 网络 / 系统），帧缓冲放 PSRAM，每 500ms 检查变化。设置页可开关显示、选择「正向 / 翻转 180°」（保存后立即生效，无需重启）。颜色异常时在 `platformio.ini` 调整 `TFT_BGR`（红蓝互换改 1）或 `TFT_INVERT`（颜色反相改 0）。字库由 `tools/gen_tft_font.py` 生成：Noto Sans SC Medium 26px + Bahnschrift 64px，4bpp 抗锯齿，存于 `src/tft_font.h`。
+**2.4 寸 TFT（GMT024-8p10p-SPI，ST7789V 240×320）**：5 屏轮播（时间 / 卫星 / 定位 / 网络 / 系统），帧缓冲放 PSRAM，每秒渲染一次并逐行比较上一帧，只推送变化的行段，避免整屏刷新闪屏。设置页可开关显示、选择「正向 / 翻转 180°」（保存后立即生效，无需重启）。颜色异常时在 `platformio.ini` 调整 `TFT_BGR`（红蓝互换改 1）或 `TFT_INVERT`（颜色反相改 0）。字库由 `tools/gen_tft_font.py` 生成：Noto Sans SC Medium 26px + Bahnschrift 64px，4bpp 抗锯齿，存于 `src/tft_font.h`。
 
 **板载 RGB 状态灯（默认 GPIO48）**：
 

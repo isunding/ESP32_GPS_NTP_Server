@@ -23,6 +23,7 @@ All notable changes to the firmware and repository are recorded here. Dates use 
 - `tools/gen_tft_font.py` and `src/tft_font.h`: antialiased 4bpp fonts generated from Noto Sans SC Medium 26px for UI text and Bahnschrift 64px for the clock.
 
 ### Changed
+- TFT refresh compares against a PSRAM shadow buffer and transfers only changed row ranges; render interval changed to 1 second. This reduces SPI traffic and removes visible full-screen flashes on periodic updates.
 - Firmware version string updated to `2.2.0-s3-atgm336h`.
 - Web settings page shows TFT state in device information.
 
@@ -84,6 +85,7 @@ All notable changes to the firmware and repository are recorded here. Dates use 
 - `tools/gen_tft_font.py` 与 `src/tft_font.h`：使用 Noto Sans SC Medium 26px（界面）与 Bahnschrift 64px（时钟）生成 4bpp 抗锯齿字库。
 
 ### 修改
+- TFT 刷新改为与 PSRAM 影子缓冲逐行比较，只传输发生变化的行段；渲染间隔改为 1 秒，减少 SPI 流量并消除周期整屏刷新闪屏。
 - 固件版本更新为 `2.2.0-s3-atgm336h`。
 - 设置页设备信息显示 TFT 状态。
 

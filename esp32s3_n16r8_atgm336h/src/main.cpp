@@ -132,7 +132,7 @@ static const IPAddress NTP_SEED_IPS[] = {
   IPAddress(216, 239, 35, 0),    // time.google.com
 };
 static const uint8_t NTP_SEED_IP_N = sizeof(NTP_SEED_IPS) / sizeof(NTP_SEED_IPS[0]);
-/* 出厂默认 Wi-Fi（留空：首次启动打开配置热点，由用户在网页填写） */
+/* 出厂默认 Wi-Fi（NVS 未保存配置时使用） */
 static const char *DEF_WIFI_SSID = "";
 static const char *DEF_WIFI_PASS = "";
 
@@ -2901,7 +2901,7 @@ static void pollOled() {
 #define TFT_W 240
 #define TFT_H 320
 #define TFT_PAGE_MS 5000
-#define TFT_REFRESH_MS 500
+#define TFT_REFRESH_MS 1000
 
 static const uint16_t TC_BG = 0x0842;       // 深蓝黑
 static const uint16_t TC_PANEL = 0x10C4;    // 面板
@@ -2914,8 +2914,9 @@ static const uint16_t TC_AMBER = 0xFE0C;    // 等待/未锁定
 static const uint16_t TC_RED = 0xF9C8;      // 故障
 
 static uint16_t *tftBuf = nullptr;
+static uint16_t *tftShadow = nullptr;   // 上一帧内容，用于按行脏检测局部刷新
 static uint8_t tftPage = 0;
-static uint32_t tftPageMs = 0, tftDrawMs = 0, tftLastHash = 0;
+static uint32_t tftPageMs = 0, tftDrawMs = 0;
 static bool tftForceDraw = true;
 
 static const tft_glyph_t *tftFindGlyph(const tft_glyph_t *tbl, size_t n, uint32_t cp) {
@@ -3088,21 +3089,15 @@ static void tftWriteMadctl() {
   tftWriteCmd(0x36, &m, 1);
 }
 
-/* 把 PSRAM 帧缓冲整屏推送到 ST7789（RGB565 大端） */
-static void tftFlush() {
-  if (!tftReady || !tftBuf) return;
-  uint32_t h = 2166136261u;
-  const uint8_t *raw = (const uint8_t *)tftBuf;
-  for (size_t i = 0; i < (size_t)TFT_W * TFT_H * 2; i += 2) {
-    h ^= raw[i]; h *= 16777619u;
-    h ^= raw[i + 1]; h *= 16777619u;
-  }
-  if (!tftForceDraw && h == tftLastHash) return;
-  tftLastHash = h;
-  tftForceDraw = false;
-
-  static const uint8_t winX[4] = {0x00, 0x00, (uint8_t)((TFT_W - 1) >> 8), (uint8_t)((TFT_W - 1) & 0xFF)};
-  static const uint8_t winY[4] = {0x00, 0x00, (uint8_t)((TFT_H - 1) >> 8), (uint8_t)((TFT_H - 1) & 0xFF)};
+/* 把帧缓冲中 [y0,y1) 行推送到 ST7789（RGB565 大端） */
+static void tftPushRows(int y0, int y1) {
+  if (y0 < 0) y0 = 0;
+  if (y1 > TFT_H) y1 = TFT_H;
+  if (y0 >= y1) return;
+  uint16_t ys = (uint16_t)y0, ye = (uint16_t)(y1 - 1);
+  const uint8_t winX[4] = {0x00, 0x00, (uint8_t)((TFT_W - 1) >> 8), (uint8_t)((TFT_W - 1) & 0xFF)};
+  const uint8_t winY[4] = {(uint8_t)(ys >> 8), (uint8_t)(ys & 0xFF),
+                           (uint8_t)(ye >> 8), (uint8_t)(ye & 0xFF)};
   SPI.beginTransaction(SPISettings(TFT_SPI_HZ, MSBFIRST, SPI_MODE0));
   digitalWrite(TFT_CS, LOW);
   digitalWrite(TFT_DC, LOW);
@@ -3118,8 +3113,9 @@ static void tftFlush() {
   digitalWrite(TFT_DC, HIGH);
 
   uint8_t chunk[2048];
-  size_t total = (size_t)TFT_W * TFT_H;
-  size_t px = 0;
+  size_t start = (size_t)y0 * TFT_W;
+  size_t total = (size_t)y1 * TFT_W;
+  size_t px = start;
   while (px < total) {
     size_t n = total - px;
     if (n > sizeof(chunk) / 2) n = sizeof(chunk) / 2;
@@ -3133,6 +3129,32 @@ static void tftFlush() {
   }
   digitalWrite(TFT_CS, HIGH);
   SPI.endTransaction();
+}
+
+/* 与上一帧逐行比较，只推送发生变化的行段，避免每帧整屏写入造成闪屏 */
+static void tftFlush() {
+  if (!tftReady || !tftBuf) return;
+  const size_t rowBytes = (size_t)TFT_W * sizeof(uint16_t);
+  if (!tftShadow || tftForceDraw) {
+    tftPushRows(0, TFT_H);
+    if (tftShadow) memcpy(tftShadow, tftBuf, rowBytes * TFT_H);
+    tftForceDraw = false;
+    return;
+  }
+  bool any = false;
+  int y = 0;
+  while (y < TFT_H) {
+    if (memcmp(tftBuf + (size_t)y * TFT_W, tftShadow + (size_t)y * TFT_W, rowBytes) == 0) {
+      y++;
+      continue;
+    }
+    int y0 = y;
+    while (y < TFT_H && memcmp(tftBuf + (size_t)y * TFT_W, tftShadow + (size_t)y * TFT_W, rowBytes) != 0) y++;
+    tftPushRows(y0, y);
+    memcpy(tftShadow + (size_t)y0 * TFT_W, tftBuf + (size_t)y0 * TFT_W, rowBytes * (size_t)(y - y0));
+    any = true;
+  }
+  tftForceDraw = false;
 }
 
 static void tftDrawPage(uint32_t now) {
@@ -3298,6 +3320,8 @@ static bool tftInit() {
     Serial.println("[tft] PSRAM alloc failed, TFT disabled");
     return false;
   }
+  tftShadow = (uint16_t *)heap_caps_malloc((size_t)TFT_W * TFT_H * sizeof(uint16_t), MALLOC_CAP_SPIRAM | MALLOC_CAP_8BIT);
+  if (!tftShadow) Serial.println("[tft] shadow buffer alloc failed, fallback to full refresh");
   SPI.begin(TFT_SCLK, -1, TFT_MOSI, -1);
 
   digitalWrite(TFT_RST, LOW); delay(20);

@@ -61,7 +61,7 @@ The ESP32-S3 variant adds BeiDou sentence parsing, PCAS configuration, AGNSS cac
 ### Displays
 
 - **OLED (both variants)**: 128x64 SSD1306 or SH1106 over I2C. The firmware renders a 1 KB page-addressed framebuffer, uses 12 px text glyphs plus 16/24 px digit glyphs, and refreshes only changed pages.
-- **TFT (ESP32-S3 variant)**: ST7789V 240x320 over SPI, write-only. A 150 KB RGB565 framebuffer is allocated in PSRAM. The UI has five pages (clock, satellites, position, network, system), cycles every 5 seconds and redraws at 500 ms intervals. An FNV hash of the framebuffer suppresses SPI transfers when content is unchanged. Rotation is set through MADCTL bit MX/MY (0x00 or 0xC0).
+- **TFT (ESP32-S3 variant)**: ST7789V 240x320 over SPI, write-only. A 150 KB RGB565 framebuffer and a matching shadow buffer are allocated in PSRAM. The UI has five pages (clock, satellites, position, network, system), cycles every 5 seconds and renders once per second. Each frame is compared row by row against the shadow buffer; only changed row ranges are transferred to the panel, which keeps normal updates small and avoids full-screen refresh flicker. Rotation is set through MADCTL bit MX/MY (0x00 or 0xC0).
 - **TFT fonts**: `tools/gen_tft_font.py` pre-renders Noto Sans SC Medium 26 px (UI) and Bahnschrift 64 px (clock) into 4bpp antialiased glyph tables in `src/tft_font.h`. Glyphs store tight bounding boxes with offsets and advance widths; drawing blends each pixel against the framebuffer.
 
 ### Status LEDs (ESP32-S3 variant)
@@ -138,7 +138,7 @@ ESP32-S3 版本增加北斗语句解析、PCAS 配置、AGNSS 缓存和两套显
 
 - OTA 由 `ArduinoOTA` 和网页上传接口共同提供，共用密码（默认 `gpsota`），校验通过后重启切换分区。
 - OLED 为 128×64 页寻址帧缓冲，仅刷新变化页。
-- TFT 使用 ST7789V 240×320，整屏帧缓冲放在 PSRAM，5 页轮播；画出内容后计算哈希，未变化时跳过 SPI 传输；方向通过 MADCTL 实现 180° 翻转。
+- TFT 使用 ST7789V 240×320，帧缓冲和上一帧影子缓冲都放在 PSRAM，5 页轮播、每秒渲染一次；逐行比较后只把发生变化的行段写入屏幕，正常刷新数据量很小，也避免整屏重写造成的闪屏；方向通过 MADCTL 实现 180° 翻转。
 - TFT 字库由 `tools/gen_tft_font.py` 生成：界面使用 Noto Sans SC Medium 26px，时钟使用 Bahnschrift 64px，4bpp 抗锯齿，存于 `src/tft_font.h`。
 - S3 的 `updateLed()` 按优先级判断系统故障、联网故障、AP 配网、GPS 授时状态；PPS 锁定只触发一次 10 秒绿色提示，随后熄灭。设置页 LED 开关同时关闭 RGB 和两路外部 LED。
 
