@@ -13,6 +13,12 @@ All notable changes to the firmware and repository are recorded here. Dates use 
 - Removed personal Wi-Fi default credentials from both firmware projects. Defaults are now empty; first boot opens the configuration access point.
 - Sanitized repository copies only; the developer's local working copies are unchanged.
 
+## 2026-12-20 — No-screen ESP32-S3 build
+
+### Added
+- `esp32s3_n16r8_atgm336h_noscreen/` project. OLED and TFT code, fonts and buffers are compiled out with `ENABLE_OLED=0` and `ENABLE_TFT=0`; GPS/NTP/Web/AGNSS and LED status remain.
+- Firmware version `2.2.0-s3-atgm336h-noscreen`. Flash use 40.6% (1,295,968-byte binary), RAM 34.2%.
+
 ## 2026-12-20 — ESP32-S3 firmware 2.2.0
 
 ### Added
@@ -74,6 +80,12 @@ All notable changes to the firmware and repository are recorded here. Dates use 
 ### 修改
 - 两套固件均移除个人 Wi-Fi 默认凭据，改为空默认值；首次烧录上电会打开配置热点。
 - 仅清理仓库副本，开发者本地工作目录未改动。
+
+## 2026-12-20 — 无屏 ESP32-S3 版本
+
+### 新增
+- `esp32s3_n16r8_atgm336h_noscreen/` 工程：通过 `ENABLE_OLED=0`、`ENABLE_TFT=0` 在编译时去掉 OLED/TFT 代码、字库与帧缓冲，保留 GPS/NTP/Web/AGNSS 与 LED 状态灯。
+- 固件版本 `2.2.0-s3-atgm336h-noscreen`，Flash 占用 40.6%（固件 1,295,968 字节），RAM 34.2%。
 
 ## 2026-12-20 — ESP32-S3 固件 2.2.0
 

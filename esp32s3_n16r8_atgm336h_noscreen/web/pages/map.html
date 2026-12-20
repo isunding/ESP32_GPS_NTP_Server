@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>地图与轨迹 · GPS Clock Sync</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Ccircle cx='32' cy='28' r='10' fill='%23fff'/%3E%3Cpath d='M32 42v14M24 50h16' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+<script>(function(){try{var p=localStorage.getItem("gps_theme")||"system";var d=p==="dark"||(p==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.dataset.themePref=p;}catch(e){}})();</script>
+</head>
+<body data-page="map">
+<div id="offline">设备连接中断，正在重试…（请检查 Wi-Fi 是否在 GPS 设备的信号范围内）</div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="/">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="9" opacity=".45"/></svg></span>
+      <span><b>GPS 校时定位终端</b><small>GPS Clock Sync</small></span>
+    </a>
+    <nav class="nav">
+      <a href="/"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>总览</a>
+      <a href="/position"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>定位</a>
+      <a href="/sats"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M12 4.5a7.5 7.5 0 0 1 7.5 7.5M12 8a4 4 0 0 1 4 4M4.5 12A7.5 7.5 0 0 1 12 4.5"/><path d="M5 19l4.2-4.2M19 5l-4.2 4.2"/></svg>卫星</a>
+      <a href="/ntp"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 8.5V13l3 1.8M9.5 3h5"/></svg>授时</a>
+      <a class="on" href="/map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>地图</a>
+      <a href="/settings"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h7M15 18h5"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="13" cy="18" r="2"/></svg>设置</a>
+      <a href="/debug"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg>调试</a>
+    </nav>
+    <div class="nav-right">
+      <span class="nav-dot" id="navDot" title="GPS 状态"></span>
+      <span class="nav-clock" id="navClk" title="本地时间">--:--:--</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <div>
+      <h2>地图与轨迹<span class="help-q" role="button" tabindex="0" aria-label="页面说明" data-tip="实时位置、历史轨迹、里程统计；可导出 GPX / CSV"></span></h2>
+    </div>
+    <div class="right">
+      <a class="btn tiny" href="/api/track" target="_blank">轨迹 JSON</a>
+      <a class="btn tiny" href="/api/track.gpx">导出 GPX</a>
+      <a class="btn tiny" href="/api/track.csv">导出 CSV</a>
+    </div>
+  </div>
+
+  <section class="card c12">
+    <div class="card-h">
+      <div class="ico"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg></div>
+      <h3>位置与轨迹<span class="help-q" role="button" tabindex="0" aria-label="说明" data-tip="地图使用 OpenStreetMap 瓦片（浏览器需可访问外网），离线时自动切换到内置「轨迹图」；轨迹保存在设备内存（最多 3000 点），设备重启后清空，重要轨迹请及时导出 GPX/CSV。拖动地图会暂停自动跟随，点「回到当前位置」恢复。"></span></h3>
+      <div class="map-tools" style="margin-left:auto">
+        <div class="seg" id="segTabs">
+          <button class="on" data-view="map">地图</button>
+          <button data-view="track">轨迹图</button>
+        </div>
+        <button class="btn tiny danger" id="btnClearTrack">清除轨迹</button>
+      </div>
+    </div>
+
+    <div class="map-body">
+      <div id="map"></div>
+      <div id="trackWrap" class="hidden"><canvas id="trackC"></canvas></div>
+      <button class="map-btn" id="btnFollow">⌖ 回到当前位置</button>
+    </div>
+
+    <div class="track-stats">
+      <span>轨迹点 <b id="trkPts">0</b></span>
+      <span>累计里程 <b id="trkDist">0 m</b></span>
+      <span>最高速度 <b id="trkMax">0 km/h</b></span>
+      <span class="tag" id="tagTrack" style="margin-left:auto">无定位</span>
+    </div>
+  </section>
+</main>
+
+<footer class="foot">
+  <span>Copyright © 2026 <a href="https://www.isunding.com/" target="_blank" rel="noopener">Jimmy Xie</a>. All Rights Reserved.</span>
+  <span class="mono" id="footInfo">—</span>
+</footer>
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

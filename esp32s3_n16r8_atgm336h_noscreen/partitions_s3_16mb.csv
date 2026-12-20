@@ -1,0 +1,8 @@
+# Name,   Type, SubType, Offset,   Size,     Flags
+# ESP32-S3 N16R8 (16MB Flash) 专用分区表
+# app0/app1 各 3MB 双 OTA 槽；agnss 1MB 用于 AGNSS 星历包缓存（SPIFFS）
+nvs,      data, nvs,     0x9000,   0x5000,
+otadata,  data, ota,     0xe000,   0x2000,
+app0,     app,  ota_0,   0x10000,  0x300000,
+app1,     app,  ota_1,   0x310000, 0x300000,
+agnss,    data, spiffs,  0x610000, 0x100000,

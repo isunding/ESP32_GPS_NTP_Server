@@ -6,6 +6,7 @@ Two hardware configurations of a standalone GPS/GNSS time and position server fo
 |---|---|---|---|
 | [`esp32_neo_m8n/`](esp32_neo_m8n/) | ESP32 DevKit + u-blox NEO-M8N | 1.0.0 | NMEA + PPS timing, UBX low-power configuration, OLED, OTA |
 | [`esp32s3_n16r8_atgm336h/`](esp32s3_n16r8_atgm336h/) | ESP32-S3 N16R8 + ATGM336H (BDS + GPS) | 2.2.0 | BeiDou parsing, PCAS configuration, AGNSS ephemeris cache, 2.4" ST7789 TFT, RGB status LED |
+| [`esp32s3_n16r8_atgm336h_noscreen/`](esp32s3_n16r8_atgm336h_noscreen/) | ESP32-S3 N16R8 + ATGM336H, no display | 2.2.0-noscreen | Same S3 firmware with OLED/TFT compiled out, RGB status LED kept |
 
 Both configurations provide:
 
@@ -80,6 +81,7 @@ MIT. See [`LICENSE`](LICENSE).
 |---|---|---|---|
 | [`esp32_neo_m8n/`](esp32_neo_m8n/) | ESP32 DevKit + u-blox NEO-M8N | 1.0.0 | NMEA + PPS 校时、UBX 低功耗配置、OLED、OTA |
 | [`esp32s3_n16r8_atgm336h/`](esp32s3_n16r8_atgm336h/) | ESP32-S3 N16R8 + ATGM336H（北斗 + GPS） | 2.2.0 | 北斗解析、PCAS 配置、AGNSS 星历缓存、2.4 寸 ST7789 TFT、RGB 状态灯 |
+| [`esp32s3_n16r8_atgm336h_noscreen/`](esp32s3_n16r8_atgm336h_noscreen/) | ESP32-S3 N16R8 + ATGM336H，无屏 | 2.2.0-noscreen | 与 S3 版相同功能，编译时去掉 OLED/TFT，保留 RGB 状态灯 |
 
 两套配置共同功能：
 

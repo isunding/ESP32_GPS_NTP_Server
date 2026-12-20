@@ -1,0 +1,186 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>总览 · GPS Clock Sync</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Ccircle cx='32' cy='28' r='10' fill='%23fff'/%3E%3Cpath d='M32 42v14M24 50h16' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+<script>(function(){try{var p=localStorage.getItem("gps_theme")||"system";var d=p==="dark"||(p==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.dataset.themePref=p;}catch(e){}})();</script>
+</head>
+<body data-page="dashboard">
+<div id="offline">设备连接中断，正在重试…（请检查 Wi-Fi 是否在 GPS 设备的信号范围内）</div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="/">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="9" opacity=".45"/></svg></span>
+      <span><b>GPS 校时定位终端</b><small>GPS Clock Sync</small></span>
+    </a>
+    <nav class="nav">
+      <a class="on" href="/"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>总览</a>
+      <a href="/position"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>定位</a>
+      <a href="/sats"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M12 4.5a7.5 7.5 0 0 1 7.5 7.5M12 8a4 4 0 0 1 4 4M4.5 12A7.5 7.5 0 0 1 12 4.5"/><path d="M5 19l4.2-4.2M19 5l-4.2 4.2"/></svg>卫星</a>
+      <a href="/ntp"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 8.5V13l3 1.8M9.5 3h5"/></svg>授时</a>
+      <a href="/map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>地图</a>
+      <a href="/settings"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h7M15 18h5"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="13" cy="18" r="2"/></svg>设置</a>
+      <a href="/debug"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg>调试</a>
+    </nav>
+    <div class="nav-right">
+      <span class="nav-dot" id="navDot" title="GPS 状态"></span>
+      <span class="nav-clock" id="navClk" title="本地时间">--:--:--</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="pills" id="pills">
+    <div class="pill" id="pillFix"><i></i><span>GPS 未定位</span></div>
+    <div class="pill" id="pillSats"><i></i><span>卫星 0</span></div>
+    <div class="pill" id="pillPps"><i></i><span>PPS —</span></div>
+    <div class="pill" id="pillWifi"><i></i><span>Wi-Fi —</span></div>
+  </div>
+
+  <section class="card hero">
+    <div class="hero-top">
+      <span class="lbl">GPS Time<span class="help-q" id="srcNote" role="button" tabindex="0" aria-label="授时说明" data-tip="模块上电后通常需要 30–60 秒在室外空旷处完成首次定位（冷启动更久）。"></span></span>
+      <span class="src-badge none" id="srcBadge"><i></i><span>等待授时</span></span>
+      <span class="pps-ind" title="GPS 秒脉冲指示（每秒闪一次）"><i id="ppsDot"></i>PPS</span>
+    </div>
+    <div class="hero-main">
+      <div class="clock">
+        <div class="clock-time"><span id="clk">--:--:--</span><span class="ms" id="clkMs"></span></div>
+        <div class="clock-date" id="clkDate">等待 GPS 授时…</div>
+        <div class="clock-utc" id="clkUtc">UTC --:--:--</div>
+      </div>
+      <div class="analog-pair">
+        <div class="analog off" id="analogLocal" data-clock="local" title="本地时间圆盘时钟" aria-label="本地时间圆盘时钟">
+          <svg viewBox="0 0 200 200" role="img" aria-hidden="true">
+            <defs>
+              <radialGradient id="dialBgL" cx="50%" cy="36%" r="72%">
+                <stop offset="0%" stop-color="#22334f"/>
+                <stop offset="100%" stop-color="#091120"/>
+              </radialGradient>
+            </defs>
+            <circle cx="100" cy="100" r="95" fill="url(#dialBgL)" stroke="rgba(125,211,252,.42)" stroke-width="2"/>
+            <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(148,163,184,.22)" stroke-width="1"/>
+            <g class="clockTicks"></g>
+            <g font-size="13" font-weight="700" fill="#cbd5e1" text-anchor="middle" dominant-baseline="central" font-family="ui-monospace,Consolas,monospace">
+              <text x="100" y="33">12</text><text x="167" y="100">3</text><text x="100" y="167">6</text><text x="33" y="100">9</text>
+            </g>
+            <text class="dial-tz" id="dialTzLocal" x="100" y="131" text-anchor="middle">本地</text>
+            <g class="hrHand"><line x1="100" y1="100" x2="100" y2="52" stroke="#f8fafc" stroke-width="6.5" stroke-linecap="round"/></g>
+            <g class="minHand"><line x1="100" y1="100" x2="100" y2="30" stroke="#bae6fd" stroke-width="4" stroke-linecap="round"/></g>
+            <g class="secHand"><line x1="100" y1="114" x2="100" y2="24" stroke="#f97316" stroke-width="1.8" stroke-linecap="round"/></g>
+            <circle cx="100" cy="100" r="6" fill="#f97316"/>
+            <circle cx="100" cy="100" r="2.4" fill="#091120"/>
+          </svg>
+        </div>
+        <div class="analog off" id="analogUtc" data-clock="utc" title="UTC 世界时圆盘时钟" aria-label="UTC 世界时圆盘时钟">
+          <svg viewBox="0 0 200 200" role="img" aria-hidden="true">
+            <defs>
+              <radialGradient id="dialBgU" cx="50%" cy="36%" r="72%">
+                <stop offset="0%" stop-color="#1b2c47"/>
+                <stop offset="100%" stop-color="#070e1a"/>
+              </radialGradient>
+            </defs>
+            <circle cx="100" cy="100" r="95" fill="url(#dialBgU)" stroke="rgba(148,163,184,.38)" stroke-width="2"/>
+            <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(148,163,184,.2)" stroke-width="1"/>
+            <g class="clockTicks"></g>
+            <g font-size="13" font-weight="700" fill="#cbd5e1" text-anchor="middle" dominant-baseline="central" font-family="ui-monospace,Consolas,monospace">
+              <text x="100" y="33">12</text><text x="167" y="100">3</text><text x="100" y="167">6</text><text x="33" y="100">9</text>
+            </g>
+            <text class="dial-tz" x="100" y="131" text-anchor="middle">UTC</text>
+            <g class="hrHand"><line x1="100" y1="100" x2="100" y2="52" stroke="#f1f5f9" stroke-width="6.5" stroke-linecap="round"/></g>
+            <g class="minHand"><line x1="100" y1="100" x2="100" y2="30" stroke="#94a3b8" stroke-width="4" stroke-linecap="round"/></g>
+            <g class="secHand"><line x1="100" y1="114" x2="100" y2="24" stroke="#38bdf8" stroke-width="1.8" stroke-linecap="round"/></g>
+            <circle cx="100" cy="100" r="6" fill="#38bdf8"/>
+            <circle cx="100" cy="100" r="2.4" fill="#070e1a"/>
+          </svg>
+        </div>
+      </div>
+      <div class="hero-stats">
+        <div class="hstat"><div class="k">GPS 报文年龄</div><div class="v" id="hAge">—</div></div>
+        <div class="hstat"><div class="k">上次 PPS 修正</div><div class="v" id="hErr">—</div></div>
+        <div class="hstat"><div class="k">NTP 请求次数</div><div class="v" id="hNtp">0</div></div>
+        <div class="hstat"><div class="k">运行时间</div><div class="v" id="hUp">00:00:00</div></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="grid" style="margin-top:16px">
+    <section class="card c3 sum">
+      <div class="card-h">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></div>
+        <h3>实时定位</h3>
+        <div class="coord-toggle" style="margin-left:auto" title="切换坐标显示格式（十进制度 / 度分秒）">
+          <span id="dashCoordLblDD" class="on">十进制度</span>
+          <label class="switch">
+            <input type="checkbox" id="dashCoordSwitch">
+            <span class="track"></span>
+          </label>
+          <span id="dashCoordLblDMS">度分秒</span>
+        </div>
+      </div>
+      <div class="sum-kpi coord"><span id="dLat">— —</span><span id="dLon">— —</span></div>
+      <div class="sum-sub" id="dDms">等待 GPS 定位…</div>
+      <div class="sum-rows">
+        <div class="kv"><span>定位状态</span><b><span class="tag" id="dFixTag">未定位</span></b></div>
+        <div class="kv"><span>海拔高度</span><b id="dAlt">—</b></div>
+        <div class="kv"><span>地面速度</span><b id="dSpeed">—</b></div>
+      </div>
+      <div class="sum-foot"><a class="btn arrow" href="/position">查看定位详情</a></div>
+    </section>
+
+    <section class="card c3 sum">
+      <div class="card-h">
+        <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M12 4.5a7.5 7.5 0 0 1 7.5 7.5M12 8a4 4 0 0 1 4 4M4.5 12A7.5 7.5 0 0 1 12 4.5"/><path d="M5 19l4.2-4.2M19 5l-4.2 4.2"/></svg></div>
+        <h3>卫星信号</h3>
+      </div>
+      <div class="sum-kpi"><span id="dSatInView">0</span><small>颗在视</small></div>
+      <div class="sum-rows">
+        <div class="kv"><span>参与解算</span><b><span id="dSatUsed">0</span> 颗</b></div>
+        <div class="kv"><span>最优信噪比</span><b id="dBestSnr">—</b></div>
+      </div>
+      <div class="sat-top" id="dSatSys"></div>
+      <div class="sum-foot"><a class="btn arrow" href="/sats">查看天空图</a></div>
+    </section>
+
+    <section class="card c3 sum">
+      <div class="card-h">
+        <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 8.5V13l3 1.8M9.5 3h5"/></svg></div>
+        <h3>GPS 校时</h3>
+      </div>
+      <div class="sum-badge"><span class="sync-badge" id="dSrcBadge"><span>等待授时</span></span></div>
+      <div class="sum-rows">
+        <div class="kv"><span>PPS 秒脉冲</span><b id="dPpsState">—</b></div>
+        <div class="kv"><span>近 60 秒授时成功率</span><b id="dSyncs">—</b></div>
+        <div class="kv"><span>上次时间修正</span><b id="dErrMs">—</b></div>
+      </div>
+      <div class="sum-foot"><a class="btn arrow" href="/ntp">查看授时 / NTP</a></div>
+    </section>
+
+    <section class="card c3 sum">
+      <div class="card-h">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M5 13a10 10 0 0 1 14 0M8 16.5a5.5 5.5 0 0 1 8 0"/><circle cx="12" cy="20" r="1.2"/></svg></div>
+        <h3>网络</h3>
+      </div>
+      <div class="sum-kpi ip"><span id="dNetIp">—</span></div>
+      <div class="sum-rows">
+        <div class="kv"><span>Wi-Fi 名称</span><b id="dNetSsid">—</b></div>
+        <div class="kv"><span>信号强度</span><b id="dNetRssi">—</b></div>
+        <div class="kv"><span>设备运行时间</span><b id="dUptime">00:00:00</b></div>
+      </div>
+      <div class="sum-foot"><a class="btn arrow" href="/settings">设备设置 / OTA</a></div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <span>Copyright © 2026 <a href="https://www.isunding.com/" target="_blank" rel="noopener">Jimmy Xie</a>. All Rights Reserved.</span>
+  <span class="mono" id="footInfo">—</span>
+</footer>
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>
