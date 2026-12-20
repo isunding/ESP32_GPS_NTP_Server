@@ -66,3 +66,12 @@ vcpkg_installed/
 # test output & cache
 Testing/
 .cache/
+
+# PlatformIO / local tooling
+.pio/
+.vscode/
+.idea/
+__pycache__/
+*.pyc
+web/preview/
+*.err

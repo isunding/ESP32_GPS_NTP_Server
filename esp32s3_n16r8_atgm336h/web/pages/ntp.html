@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>授时 · GPS Clock Sync</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Ccircle cx='32' cy='28' r='10' fill='%23fff'/%3E%3Cpath d='M32 42v14M24 50h16' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+<script>(function(){try{var p=localStorage.getItem("gps_theme")||"system";var d=p==="dark"||(p==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.dataset.themePref=p;}catch(e){}})();</script>
+</head>
+<body data-page="ntp">
+<div id="offline">设备连接中断，正在重试…（请检查 Wi-Fi 是否在 GPS 设备的信号范围内）</div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="/">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="9" opacity=".45"/></svg></span>
+      <span><b>GPS 校时定位终端</b><small>GPS Clock Sync</small></span>
+    </a>
+    <nav class="nav">
+      <a href="/"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>总览</a>
+      <a href="/position"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>定位</a>
+      <a href="/sats"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M12 4.5a7.5 7.5 0 0 1 7.5 7.5M12 8a4 4 0 0 1 4 4M4.5 12A7.5 7.5 0 0 1 12 4.5"/><path d="M5 19l4.2-4.2M19 5l-4.2 4.2"/></svg>卫星</a>
+      <a class="on" href="/ntp"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 8.5V13l3 1.8M9.5 3h5"/></svg>授时</a>
+      <a href="/map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>地图</a>
+      <a href="/settings"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h7M15 18h5"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="13" cy="18" r="2"/></svg>设置</a>
+      <a href="/debug"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg>调试</a>
+    </nav>
+    <div class="nav-right">
+      <span class="nav-dot" id="navDot" title="GPS 状态"></span>
+      <span class="nav-clock" id="navClk" title="本地时间">--:--:--</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <div>
+      <h2>GPS 校时与 NTP 授时<span class="help-q" role="button" tabindex="0" aria-label="页面说明" data-tip="室外 GPS 收星授时，室内电脑 / 手机 / 路由器通过 Wi-Fi 的 NTP 服务对时"></span></h2>
+    </div>
+    <div class="right">
+      <a class="btn tiny" href="/api/time" target="_blank">查看 /api/time</a>
+      <a class="btn tiny" href="/api/time?fmt=unix" target="_blank">纯文本秒数</a>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="card c5">
+      <div class="card-h">
+        <div class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 8.5V13l3 1.8M9.5 3h5"/></svg></div>
+        <h3>校时状态<span class="help-q" id="ntpSrcNote" role="button" tabindex="0" aria-label="说明" data-tip="等待授时。"></span></h3>
+        <span class="sub" id="nPpsState">—</span>
+      </div>
+      <div style="margin:2px 0 4px"><span class="sync-badge" id="syncBadge"><span>等待授时</span></span></div>
+
+      <div class="sysclk">
+        <div class="t" id="nLocalTime">--:--:--</div>
+        <div class="s" id="nLocalDate">—</div>
+        <div class="s" id="nUtcTime" style="margin-top:4px">UTC --:--:--</div>
+      </div>
+
+      <div class="kv">
+        <div><div class="k">GPS 报文年龄</div><div class="v" id="nAge">—</div></div>
+        <div><div class="k">上次 PPS 修正</div><div class="v" id="nErr">—</div></div>
+        <div><div class="k">PPS 连续锁定（当前锁龄）</div><div class="v" id="nLockAge">00:00:00</div></div>
+        <div><div class="k">GPS 授时成功率（近 60 秒）</div><div class="v" id="nRate">—</div></div>
+        <div><div class="k">PPS 丢失次数</div><div class="v" id="nLost">0</div></div>
+        <div><div class="k">PPS 重锁次数</div><div class="v" id="nRelock">0</div></div>
+        <div><div class="k">PPS 平均 |误差|（近 30 次）</div><div class="v" id="nAvgErr">—</div></div>
+        <div><div class="k">PPS 最大 |误差|（近 30 次）</div><div class="v" id="nMaxErr">—</div></div>
+      </div>
+    </section>
+
+    <section class="card c7">
+      <div class="card-h">
+        <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/></svg></div>
+        <h3>局域网 NTP 服务器<span class="help-q" role="button" tabindex="0" aria-label="说明" data-tip="把局域网内电脑 / 手机 / 路由器的 NTP 服务器地址填成上面的 IP 即可，由 GPS 直接授时（接 PPS 时精度可达毫秒级以内）。GPS 未定位或失锁超过 5 秒时 NTP 服务不会应答，避免发出错误时间。"></span></h3>
+        <span class="sub">UDP 123 · Stratum 1</span>
+      </div>
+      <div class="ntp-addr">
+        <span class="ip" id="ntpIp">—</span><span class="port">: 123</span>
+        <span class="tag" id="ntpState" style="margin-left:auto">等待 GPS</span>
+      </div>
+      <div class="ntp-meta">
+        <span>Stratum <b id="ntpStratum">—</b></span>
+        <span>·</span>
+        <span>已应答 <b id="ntpServed">0</b> 次</span>
+        <span>·</span>
+        <span>参考时钟 <b>GPS</b></span>
+      </div>
+      <div class="sub-t" style="margin-top:14px"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01M11 7.5h6M11 16.5h6"/></svg>授时方法（客户端配置）<span class="help-q" role="button" tabindex="0" aria-label="授时方法说明" data-tip="按客户端系统选择对应标签页，复制下方命令到电脑 / 路由器执行，将系统时间同步到本设备（局域网 NTP 服务器）。"></span></div>
+      <div class="tabs">
+        <button class="tab-btn on" data-tab="win">Windows</button>
+        <button class="tab-btn" data-tab="linux">Linux</button>
+        <button class="tab-btn" data-tab="mac">macOS</button>
+        <button class="btn tiny" id="copyCmd" title="复制命令">复制</button>
+      </div>
+      <pre class="code" id="cmdBox"></pre>
+    </section>
+
+    <section class="card c12">
+      <div class="card-h">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 3v4M12 17v4M3 12h4M17 12h4"/><circle cx="12" cy="12" r="4.5"/></svg></div>
+        <h3>校时方式与精度</h3>
+      </div>
+      <div class="info-tiles">
+        <div class="info-tile">
+          <div class="k">PPS 秒脉冲（GPIO16，推荐）<span class="help-q" role="button" tabindex="0" aria-label="说明" data-tip="模块每秒输出上升沿，固件在边沿对齐 UTC 整秒；网页显示每次修正量，LED1 随秒脉冲闪烁。适用高精度 NTP 授时。"></span></div>
+          <div class="v">&lt; 1 ms</div>
+        </div>
+        <div class="info-tile">
+          <div class="k">NMEA 报文（仅 TX/RX）<span class="help-q" role="button" tabindex="0" aria-label="说明" data-tip="不接 PPS 也能校时：用 RMC / ZDA 语句中的年月日时分秒对时，误差主要来自 9600 串口传输延迟，日常够用。"></span></div>
+          <div class="v">约 ±100 ms</div>
+        </div>
+        <div class="info-tile">
+          <div class="k">网络临时授时（兜底）<span class="help-q" role="button" tabindex="0" aria-label="说明" data-tip="GPS 尚未定位且已连上路由器时，临时用网络 NTP 初始化时钟；GPS 一旦锁定立即切回 GPS 时间并停止网络同步。"></span></div>
+          <div class="v">SNTP</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="card c12">
+      <div class="card-h">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 5h16M4 10h16M4 15h10M4 20h7"/><path d="M17 14v6M14 17h6" opacity=".55"/></svg></div>
+        <h3>NTP 授时记录<span class="help-q" role="button" tabindex="0" aria-label="说明" data-tip="每次本机成功应答局域网 NTP 请求都会记录一条；只保留最近 100 条，超过后自动覆盖最旧记录。记录保存在设备内存中，设备重启后清空。CSV 为 UTF-8（带 BOM），可直接用 Excel 打开；本地时间按当前时区显示。"></span></h3>
+        <span class="sub" id="ntpLogSub">最近 100 条 · 自动覆盖</span>
+        <div style="margin-left:auto;display:flex;gap:6px;flex-wrap:wrap">
+          <a class="btn tiny" id="ntpCsvBtn" href="/api/ntp_log.csv" download="ntp_log.csv">下载 CSV</a>
+        </div>
+      </div>
+      <div class="log-wrap">
+        <table class="ntp-log">
+          <thead><tr><th>#</th><th>本地时间</th><th>UTC 时间</th><th>客户端 IP</th><th>端口</th><th>层级</th><th>授时源</th></tr></thead>
+          <tbody id="ntpLogBody"><tr><td colspan="7" class="log-empty">暂无记录（局域网设备向设备 UDP 123 对时后自动出现）</td></tr></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <span>Copyright © 2026 <a href="https://www.isunding.com/" target="_blank" rel="noopener">Jimmy Xie</a>. All Rights Reserved.</span>
+  <span class="mono" id="footInfo">—</span>
+</footer>
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>设置与升级 · GPS Clock Sync</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Ccircle cx='32' cy='28' r='10' fill='%23fff'/%3E%3Cpath d='M32 42v14M24 50h16' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+<script>(function(){try{var p=localStorage.getItem("gps_theme")||"system";var d=p==="dark"||(p==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.dataset.themePref=p;}catch(e){}})();</script>
+</head>
+<body data-page="settings">
+<div id="offline">设备连接中断，正在重试…（请检查 Wi-Fi 是否在 GPS 设备的信号范围内）</div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="/">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="9" opacity=".45"/></svg></span>
+      <span><b>GPS 校时定位终端</b><small>GPS Clock Sync</small></span>
+    </a>
+    <nav class="nav">
+      <a href="/"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>总览</a>
+      <a href="/position"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>定位</a>
+      <a href="/sats"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M12 4.5a7.5 7.5 0 0 1 7.5 7.5M12 8a4 4 0 0 1 4 4M4.5 12A7.5 7.5 0 0 1 12 4.5"/><path d="M5 19l4.2-4.2M19 5l-4.2 4.2"/></svg>卫星</a>
+      <a href="/ntp"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 8.5V13l3 1.8M9.5 3h5"/></svg>授时</a>
+      <a href="/map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>地图</a>
+      <a class="on" href="/settings"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h7M15 18h5"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="13" cy="18" r="2"/></svg>设置</a>
+      <a href="/debug"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg>调试</a>
+    </nav>
+    <div class="nav-right">
+      <span class="nav-dot" id="navDot" title="GPS 状态"></span>
+      <span class="nav-clock" id="navClk" title="本地时间">--:--:--</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <div>
+      <h2>设备设置与固件升级<span class="help-q" role="button" tabindex="0" aria-label="页面说明" data-tip="Wi-Fi 配网、Wi-Fi 省电 / 热点开关、GPS 串口波特率、时区、OLED / LED 开关、坐标格式、OTA 无线升级"></span></h2>
+    </div>
+  </div>
+
+  <div class="grid settings-grid">
+    <div class="c7 side-col">
+      <section class="card set-card">
+        <div class="card-h">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h7M15 18h5"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="13" cy="18" r="2"/></svg></div>
+          <h3>设备设置<span class="help-q" role="button" tabindex="0" aria-label="说明" data-tip="默认只连接室内路由器（STA）、关闭热点，局域网内用设备 IP 或 <b>gps.local</b> 访问。<br>需要配网或临时直连：勾选「开启配置热点 AP」后保存，或点「清除 Wi-Fi」，或长按板上 <b>BOOT</b> 键 3 秒；手机连热点 <b>GPS-Clock-XXXX</b> / 密码 <b>gps12345</b> 打开 <b>192.168.4.1</b>。若正通过热点访问，关闭热点后连接会断开，请改用路由器下的设备 IP。<br><br><b>空闲省电：</b>无网页 / API / NTP 访问 30 秒后自动开启 Wi-Fi Modem-sleep（AP 已默认关闭），任一请求到达立刻退出休眠并重新计时 30 秒（首个请求可能慢 1–2 秒）。<br><b>CPU 主频：</b>固定 240 MHz —— 实测 Arduino-ESP32 3.x 下 Wi-Fi 连接时降到 80 MHz 会使网络吞吐骤降、网页打不开，已取消自动降频。"></span></h3>
+          <span class="sub">网络 · 串口 · 显示 · 省电</span>
+        </div>
+
+        <div class="form-grid">
+          <div class="field span2">
+            <label>Wi-Fi 名称（STA，连接室内路由器）<span class="help-q" role="button" tabindex="0" aria-label="Wi-Fi 名称说明" data-tip="STA 模式连接室内路由器；留空或清除 Wi-Fi 后设备会打开配置热点。"></span></label>
+            <div class="row2">
+              <input type="text" id="ssid" placeholder="输入或扫描选择" autocomplete="off" class="grow">
+              <button class="btn tiny" id="btnScan">扫描</button>
+            </div>
+            <select id="scanList" class="hidden" style="margin-top:6px"></select>
+          </div>
+          <div class="field span2">
+            <label>Wi-Fi 密码</label>
+            <input type="password" id="pass" placeholder="留空表示不修改" autocomplete="new-password">
+          </div>
+          <div class="field">
+            <label>GPS 波特率</label>
+            <select id="baud">
+              <option value="9600">9600（NEO-M8N 默认）</option>
+              <option value="38400">38400</option>
+              <option value="57600">57600</option>
+              <option value="115200">115200</option>
+              <option value="230400">230400</option>
+              <option value="460800">460800</option>
+              <option value="921600">921600</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>显示时区</label>
+            <select id="tz"></select>
+          </div>
+          <div class="field">
+            <label>OLED 屏幕驱动</label>
+            <select id="oledType">
+              <option value="ssd1306">SSD1306（0.96 英寸，默认）</option>
+              <option value="sh1106">SH1106（1.3 英寸 / 132 列）</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>坐标显示格式</label>
+            <select id="coordFmt">
+              <option value="dd">十进制度（39.905723° N）</option>
+              <option value="dms">度分秒（39°54′20.6″ N）</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="check-grid">
+          <label class="check"><input type="checkbox" id="wifiPs" checked> Wi-Fi 省电（Modem-sleep）<span class="help-q" role="button" tabindex="0" aria-label="Wi-Fi 省电说明" data-tip="STA 空闲 30 秒后射频自动休眠（Modem-sleep），降低待机电流；访问设备 IP / gps.local 或收到 NTP 请求时自动唤醒，首次响应可能慢 1–2 秒。AP 热点开启时省电效果受限。"></span></label>
+          <label class="check"><input type="checkbox" id="apOn"> 开启配置热点 AP（<b>GPS-Clock-XXXX</b> / <b>192.168.4.1</b>）<span class="help-q" role="button" tabindex="0" aria-label="热点 AP 说明" data-tip="热点名 GPS-Clock-XXXX / 密码 gps12345 / 地址 192.168.4.1；平时关闭更省电。关闭热点时若正通过热点访问，连接会断开，请改用路由器下的设备 IP。"></span></label>
+          <label class="check"><input type="checkbox" id="autoBaud" checked> 自动识别 GPS 波特率</label>
+          <label class="check"><input type="checkbox" id="ledOn" checked> LED 指示灯<span class="help-q" role="button" tabindex="0" aria-label="LED 开关说明" data-tip="LED1（GPIO2）授时心跳：有 PPS 时随秒脉冲闪，无 PPS 时 1Hz 慢闪；LED2（GPIO4）定位指示：定位有效常亮。关闭后两路全灭。"></span></label>
+          <label class="check wide"><input type="checkbox" id="oledOn" checked> OLED 屏幕显示<span class="help-q" role="button" tabindex="0" aria-label="OLED 开关说明" data-tip="取消勾选即熄屏（发 0xAE 关闭升压泵，I2C 检测保持），可随时在此重新开启。"></span></label>
+        </div>
+
+        <div class="divider"></div>
+        <div class="sub-t"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 8v5M12 16h.01"/></svg>NEO-M8N 低功耗配置<span class="help-q" role="button" tabindex="0" aria-label="说明" data-tip="经 ESP32 UART2 直接向 GPS 模块下发 UBX 指令（逐条等 ACK 并写入模块 Flash，掉电保持）。<br><b>省电配置：</b>GPS-only + 1 Hz Power Save，跟踪电流约从 30 mA 降到 12 mA；会关闭 GLONASS / 北斗 / Galileo，卫星页只显示 GPS；若发现 PPS 授时异常可点右边按钮恢复。<br><b>恢复默认：</b>恢复出厂默认多星座（GPS + GLONASS + SBAS + QZSS）、1 Hz 连续跟踪、全性能模式，并清除此前保存的自定义配置。"></span></div>
+        <div class="cfg-actions">
+          <button class="btn tiny" id="btnGpsPsm">下发 GPS-only + 1 Hz 省电配置</button>
+          <button class="btn tiny" id="btnGpsRestore">恢复默认（多星座 + 全性能）</button>
+          <span class="cfg-msg" id="gpsPsmMsg"></span>
+        </div>
+
+        <div class="cfg-actions save-actions">
+          <button class="btn primary" id="btnSave">保存并应用</button>
+          <button class="btn tiny danger" id="btnReboot">重启</button>
+          <button class="btn tiny danger" id="btnClearWifi">清除 Wi-Fi</button>
+          <span class="cfg-msg" id="cfgMsg"></span>
+        </div>
+      </section>
+
+      <section class="card ap-card">
+        <div class="card-h">
+          <div class="ico"><svg viewBox="0 0 24 24"><path d="M5 12.5a10 10 0 0 1 14 0M8 15.5a6 6 0 0 1 8 0"/><circle cx="12" cy="19" r="1.3"/></svg></div>
+          <h3>热点信息<span class="help-q" role="button" tabindex="0" aria-label="热点信息说明" data-tip="设备自带配置热点（AP）的名称、密码与直连地址，仅用于配网或路由器不可用时临时直连。<br>手机连接该热点后打开 <b>192.168.4.1</b> 即可访问设备；默认关闭热点更省电。"></span></h3>
+          <span class="sub">AP 配网 · 直连入口</span>
+        </div>
+        <div class="ap-info" id="apInfo"></div>
+      </section>
+    </div>
+
+    <div class="c5 side-col">
+      <section class="card info-card">
+        <div class="card-h">
+          <div class="ico"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9 9h6v6H9zM9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></svg></div>
+          <h3>设备信息</h3>
+          <span class="sub">硬件 · 网络 · 运行状态</span>
+        </div>
+        <div class="dev-grid">
+          <div class="dev-row"><span>固件版本</span><b id="devVer">—</b></div>
+          <div class="dev-row"><span>芯片型号</span><b id="devChip">—</b></div>
+          <div class="dev-row"><span>CPU 主频</span><b id="devCpu">—</b></div>
+          <div class="dev-row"><span>Flash 容量</span><b id="devFlash">—</b></div>
+          <div class="dev-row"><span>空闲内存</span><b id="devHeap">—</b></div>
+          <div class="dev-row"><span>重启原因</span><b id="devReset">—</b></div>
+        </div>
+        <div class="dev-list">
+          <div class="dev-row"><span>当前网络</span><b id="devNet">—</b></div>
+          <div class="dev-row"><span>设备 IP</span><b id="devIp">—</b></div>
+          <div class="dev-row"><span>MAC 地址</span><b id="devMac">—</b></div>
+          <div class="dev-row"><span>热点 / mDNS</span><b id="devAp">—</b></div>
+          <div class="dev-row"><span>Wi-Fi 省电</span><b id="devWifiPs">—</b></div>
+          <div class="dev-row"><span>LED 指示灯</span><b id="devLed">—</b></div>
+          <div class="dev-row"><span>GPS 模块 / 串口</span><b id="devGps">—</b></div>
+          <div class="dev-row"><span>定位状态</span><b id="devGpsState">—</b></div>
+          <div class="dev-row"><span>授时源 / PPS</span><b id="devSrc">—</b></div>
+          <div class="dev-row"><span>时区 / 坐标格式</span><b id="devLocale">—</b></div>
+          <div class="dev-row"><span>OLED 屏幕</span><b id="devOled">—</b></div>
+          <div class="dev-row"><span>运行时间 / NTP</span><b id="devUp">—</b></div>
+        </div>
+      </section>
+
+      <section class="card ota-card">
+      <div class="card-h">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 16V4M7.5 8.5 12 4l4.5 4.5"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg></div>
+        <h3>固件升级 (OTA)<span class="help-q" role="button" tabindex="0" aria-label="OTA 说明" data-tip="支持网页直传固件，也支持 espota 无线推送（<code>pio run -e esp32ota -t upload --upload_port 设备IP</code>）。<br>1. 选择 <b>.pio/build_gps/esp32dev/firmware.bin</b>（约 1.2 MB）；<br>2. 输入 OTA 密码（默认 <b>gpsota</b>，可在 platformio.ini 的 <b>OTA_PASS</b> 修改）；<br>3. 上传完成后设备校验固件并自动重启，网页会自动重连；<br>4. 分区表保留两个 OTA 槽位，升级失败不会影响当前固件；<br>5. 升级中请勿断电。"></span></h3>
+        <span class="sub">Wi-Fi 推送</span>
+      </div>
+      <div class="field">
+        <label>选择固件<span class="help-q" role="button" tabindex="0" aria-label="固件文件说明" data-tip=".bin 固件文件，由 PlatformIO 编译生成（约 1.2 MB）。"></span></label>
+        <input type="file" id="otaFile" accept=".bin,application/octet-stream">
+      </div>
+      <div class="row2">
+        <input type="password" id="otaKey" placeholder="OTA 密码（默认 gpsota）" class="inp grow" autocomplete="off">
+        <button class="btn primary" id="btnOta">上传并升级</button>
+      </div>
+      <div class="progress" id="otaProg"><div id="otaBar"></div></div>
+      <div class="ota-msg" id="otaMsg"></div>
+      </section>
+    </div>
+  </div>
+</main>
+
+<footer class="foot">
+  <span>Copyright © 2026 <a href="https://www.isunding.com/" target="_blank" rel="noopener">Jimmy Xie</a>. All Rights Reserved.</span>
+  <span class="mono" id="footInfo">—</span>
+</footer>
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

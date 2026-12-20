@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>调试与 API · GPS Clock Sync</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Ccircle cx='32' cy='28' r='10' fill='%23fff'/%3E%3Cpath d='M32 42v14M24 50h16' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+<script>(function(){try{var p=localStorage.getItem("gps_theme")||"system";var d=p==="dark"||(p==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.dataset.themePref=p;}catch(e){}})();</script>
+</head>
+<body data-page="debug">
+<div id="offline">设备连接中断，正在重试…（请检查 Wi-Fi 是否在 GPS 设备的信号范围内）</div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="/">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="9" opacity=".45"/></svg></span>
+      <span><b>GPS 校时定位终端</b><small>GPS Clock Sync</small></span>
+    </a>
+    <nav class="nav">
+      <a href="/"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>总览</a>
+      <a href="/position"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>定位</a>
+      <a href="/sats"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M12 4.5a7.5 7.5 0 0 1 7.5 7.5M12 8a4 4 0 0 1 4 4M4.5 12A7.5 7.5 0 0 1 12 4.5"/><path d="M5 19l4.2-4.2M19 5l-4.2 4.2"/></svg>卫星</a>
+      <a href="/ntp"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 8.5V13l3 1.8M9.5 3h5"/></svg>授时</a>
+      <a href="/map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>地图</a>
+      <a href="/settings"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h7M15 18h5"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="13" cy="18" r="2"/></svg>设置</a>
+      <a class="on" href="/debug"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg>调试</a>
+    </nav>
+    <div class="nav-right">
+      <span class="nav-dot" id="navDot" title="GPS 状态"></span>
+      <span class="nav-clock" id="navClk" title="本地时间">--:--:--</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <div>
+      <h2>调试与开放 API<span class="help-q" role="button" tabindex="0" aria-label="页面说明" data-tip="室内通过 Wi-Fi 取数：原始 NMEA、诊断信息、REST 接口"></span></h2>
+    </div>
+    <div class="right">
+      <a class="btn tiny" href="/api" target="_blank">接口索引 /api</a>
+      <a class="btn tiny" href="/api/debug" target="_blank">原始 /api/debug</a>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="card c5">
+      <div class="card-h">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/></svg></div>
+        <h3>API 接口<span class="help-q" role="button" tabindex="0" aria-label="说明" data-tip="室内取数示例：<code>curl http://&amp;lt;设备IP&amp;gt;/api/status</code><br>或运行 <code>python examples/pull_data.py http://&amp;lt;设备IP&amp;gt; --watch</code>（仅标准库）。"></span></h3>
+        <span class="sub">CORS 已开启</span>
+      </div>
+      <div class="api-base" id="apiBase">http://&lt;设备IP&gt;</div>
+      <div class="api-list">
+        <div class="api-row"><span class="m">GET</span><a href="/api/status" target="_blank">/api/status</a><span class="d">全部状态（时间/定位/卫星/轨迹/网络）</span></div>
+        <div class="api-row"><span class="m">GET</span><a href="/api/time" target="_blank">/api/time</a><span class="d">校时结果；?fmt=unix 返回纯文本秒</span></div>
+        <div class="api-row"><span class="m">GET</span><a href="/api/position" target="_blank">/api/position</a><span class="d">经纬度、海拔、速度、定位质量</span></div>
+        <div class="api-row"><span class="m">GET</span><a href="/api/sats" target="_blank">/api/sats</a><span class="d">卫星列表（仰角/方位角/信噪比）</span></div>
+        <div class="api-row"><span class="m">GET</span><a href="/api/track" target="_blank">/api/track</a><span class="d">轨迹 JSON；.gpx / .csv 导出</span></div>
+        <div class="api-row"><span class="m">GET</span><a href="/api/nmea" target="_blank">/api/nmea</a><span class="d">最近 24 条原始 NMEA 语句</span></div>
+        <div class="api-row"><span class="m">GET</span><a href="/api/debug" target="_blank">/api/debug</a><span class="d">诊断：堆内存、Wi-Fi、串口计数、复位原因</span></div>
+        <div class="api-row"><span class="m">GET</span><a href="/api/config" target="_blank">/api/config</a><span class="d">读取配置；POST 同路径可修改</span></div>
+        <div class="api-row"><span class="m">GET</span><a href="/api/scan" target="_blank">/api/scan</a><span class="d">扫描附近 Wi-Fi</span></div>
+        <div class="api-row"><span class="m post">POST</span><a href="/api/action" target="_blank">/api/action</a><span class="d">cmd=reset_track | reboot | clear_wifi</span></div>
+        <div class="api-row"><span class="m">GET</span><a href="/api/gps_cfg" target="_blank">/api/gps_cfg</a><span class="d">向 ATGM336H 下发 GPS+北斗双模 + 1Hz 并保存（PCAS）</span></div>
+        <div class="api-row"><span class="m">GET</span><a href="/api/gps_restore" target="_blank">/api/gps_restore</a><span class="d">恢复 ATGM336H 默认输出：双模 + 1Hz + 标准 NMEA 语句</span></div>
+        <div class="api-row"><span class="m">GET</span><a href="/api/gps_info" target="_blank">/api/gps_info</a><span class="d">查询模块版本信息（$PCAS06,0）</span></div>
+        <div class="api-row"><span class="m">GET</span><a href="/api/agnss" target="_blank">/api/agnss</a><span class="d">下载并注入 AGNSS 星历（?src=cache 仅回注 Flash 缓存）</span></div>
+        <div class="api-row"><span class="m">GET</span><a href="/api/agnss_status" target="_blank">/api/agnss_status</a><span class="d">星历缓存状态：大小、帧数、GPS/北斗星历数、时间</span></div>
+        <div class="api-row"><span class="m post">POST</span><a href="/api/ota" target="_blank">/api/ota</a><span class="d">?key=密码，multipart 上传固件 .bin</span></div>
+      </div>
+    </section>
+
+    <section class="card c7">
+      <div class="card-h">
+        <div class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg></div>
+        <h3>原始 NMEA 数据流<span class="help-q" role="button" tabindex="0" aria-label="说明" data-tip="未收到语句时优先检查：模块是否 3.3V 供电、GPS TXD→GPIO17 / RXD→GPIO18 是否交叉、是否共地。固件会自动尝试常见波特率（默认 9600，支持 9600 / 38400 / 57600 / 115200 / 230400 / 460800 / 921600）。"></span></h3>
+        <span class="sub">每 2 秒刷新</span>
+      </div>
+      <pre id="nmeaBox">等待数据…</pre>
+    </section>
+
+    <section class="card c12">
+      <div class="card-h">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></div>
+        <h3>诊断信息 <span class="sub" id="dbgAt" style="margin-left:6px">—</span></h3>
+        <button class="btn tiny" id="btnDebugRefresh" style="margin-left:auto">立即刷新</button>
+      </div>
+      <pre id="debugBox">加载中…</pre>
+    </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <span>Copyright © 2026 <a href="https://www.isunding.com/" target="_blank" rel="noopener">Jimmy Xie</a>. All Rights Reserved.</span>
+  <span class="mono" id="footInfo">—</span>
+</footer>
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>

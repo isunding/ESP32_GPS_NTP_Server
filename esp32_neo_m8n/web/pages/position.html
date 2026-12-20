@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>定位 · GPS Clock Sync</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%232563eb'/%3E%3Ccircle cx='32' cy='28' r='10' fill='%23fff'/%3E%3Cpath d='M32 42v14M24 50h16' stroke='%23fff' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+<script>(function(){try{var p=localStorage.getItem("gps_theme")||"system";var d=p==="dark"||(p==="system"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);document.documentElement.dataset.theme=d?"dark":"light";document.documentElement.dataset.themePref=p;}catch(e){}})();</script>
+</head>
+<body data-page="position">
+<div id="offline">设备连接中断，正在重试…（请检查 Wi-Fi 是否在 GPS 设备的信号范围内）</div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="/">
+      <span class="logo" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="9" opacity=".45"/></svg></span>
+      <span><b>GPS 校时定位终端</b><small>GPS Clock Sync</small></span>
+    </a>
+    <nav class="nav">
+      <a href="/"><svg viewBox="0 0 24 24"><path d="M3 11.5 12 4l9 7.5"/><path d="M5.5 10.5V20h13v-9.5"/></svg>总览</a>
+      <a class="on" href="/position"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>定位</a>
+      <a href="/sats"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2.2"/><path d="M12 4.5a7.5 7.5 0 0 1 7.5 7.5M12 8a4 4 0 0 1 4 4M4.5 12A7.5 7.5 0 0 1 12 4.5"/><path d="M5 19l4.2-4.2M19 5l-4.2 4.2"/></svg>卫星</a>
+      <a href="/ntp"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 8.5V13l3 1.8M9.5 3h5"/></svg>授时</a>
+      <a href="/map"><svg viewBox="0 0 24 24"><path d="M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2z"/><path d="M9 4v14M15 6v14"/></svg>地图</a>
+      <a href="/settings"><svg viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h2M10 12h10M4 18h7M15 18h5"/><circle cx="16" cy="6" r="2"/><circle cx="8" cy="12" r="2"/><circle cx="13" cy="18" r="2"/></svg>设置</a>
+      <a href="/debug"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="m7 9 3 3-3 3M13 15h4"/></svg>调试</a>
+    </nav>
+    <div class="nav-right">
+      <span class="nav-dot" id="navDot" title="GPS 状态"></span>
+      <span class="nav-clock" id="navClk" title="本地时间">--:--:--</span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="page-head">
+    <div>
+      <h2>实时定位<span class="help-q" role="button" tabindex="0" aria-label="页面说明" data-tip="NEO-M8N-0-10 定位结果 · 经纬度 / 海拔 / 速度 / 精度"></span></h2>
+    </div>
+    <div class="right">
+      <span class="tag" id="fixBadge">未定位</span>
+      <a class="btn tiny" href="/api/position" target="_blank">查看 /api/position</a>
+    </div>
+  </div>
+
+  <div class="grid">
+    <section class="card c5">
+      <div class="card-h">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M12 21s7-5.6 7-11a7 7 0 1 0-14 0c0 5.4 7 11 7 11z"/><circle cx="12" cy="10" r="2.6"/></svg></div>
+        <h3>坐标<span class="help-q" role="button" tabindex="0" aria-label="说明" data-tip="GPS 模块需放在室外或靠南窗台看到天空；首次定位（冷启动）通常 30–60 秒。室内若收不到信号会一直显示「未定位」。"></span></h3>
+        <span class="sub" id="coordSub">WGS-84</span>
+        <div class="coord-toggle" title="切换坐标显示格式（十进制度 / 度分秒）">
+          <span id="coordLblDD" class="on">十进制度</span>
+          <label class="switch">
+            <input type="checkbox" id="coordSwitch">
+            <span class="track"></span>
+          </label>
+          <span id="coordLblDMS">度分秒</span>
+        </div>
+      </div>
+      <div class="coord">
+        <div class="v"><span id="latVal">— —</span><small>纬度</small></div>
+      </div>
+      <div class="coord">
+        <div class="v"><span id="lonVal">— —</span><small>经度</small></div>
+      </div>
+      <div class="pos-foot">
+        <span class="tag" id="tagPps">PPS 未接入</span>
+        <span class="tag" id="tagBaud">9600 bps</span>
+      </div>
+      </section>
+
+    <section class="card c7">
+      <div class="card-h">
+        <div class="ico"><svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="8" cy="6" r="1.6"/><circle cx="15" cy="12" r="1.6"/><circle cx="7" cy="18" r="1.6"/></svg></div>
+        <h3>定位数据<span class="help-q" role="button" tabindex="0" aria-label="说明" data-tip="定位质量 fix=1 为单点 GPS；HDOP 越小越好（&amp;lt;1 优，1–2 良，&amp;gt;5 差）。数据年龄超过 5 秒会判定失锁并显示未定位。经纬度来自 NMEA GGA/RMC 语句。"></span></h3>
+        <span class="sub" id="pAge">—</span>
+      </div>
+      <div class="kv kv3" style="border-top:none;margin-top:0;padding-top:0">
+        <div><div class="k">海拔</div><div class="v" id="pAlt">—</div></div>
+        <div><div class="k">速度</div><div class="v" id="pSpeed">—</div></div>
+        <div><div class="k">航向</div><div class="v" id="pCourse">—</div></div>
+        <div><div class="k">水平精度 HDOP</div><div class="v" id="pHdop">—</div></div>
+        <div><div class="k">参与解算卫星</div><div class="v" id="pSats">—</div></div>
+        <div><div class="k">在视卫星</div><div class="v" id="pView">—</div></div>
+        <div style="grid-column:1/-1"><div class="k">定位质量</div><div class="v" id="pFixText">—</div></div>
+      </div>
+      </section>
+  </div>
+</main>
+
+<footer class="foot">
+  <span>Copyright © 2026 <a href="https://www.isunding.com/" target="_blank" rel="noopener">Jimmy Xie</a>. All Rights Reserved.</span>
+  <span class="mono" id="footInfo">—</span>
+</footer>
+<div class="toast" id="toast"></div>
+<script src="/app.js"></script>
+</body>
+</html>
